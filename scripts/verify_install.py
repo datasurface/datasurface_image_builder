@@ -12,8 +12,11 @@ from packaging.version import Version
 
 
 COMPILED_MODULES = (
-    "datasurface.cmd.catalog",
-    "datasurface.cmd.platform",
+    # Implementations behind the source-only python -m launchers. Importing
+    # datasurface.cmd.platform / catalog swaps the shim out of sys.modules for
+    # these compiled modules, so the old names would not catch a missing .so.
+    "datasurface.cmd.catalog_cli",
+    "datasurface.cmd.platform_cli",
     "datasurface.handler.action",
     "datasurface.md._safe_commands_loader_subprocess",
     "datasurface.md._safe_loader_subprocess",
@@ -45,6 +48,11 @@ SOURCE_ONLY_PREFIXES = (
 )
 
 SOURCE_ONLY_FILES = {
+    # Deprecated python -m launchers kept as source; the implementations are
+    # platform_cli / catalog_cli. These shims keep a 1.52.5 DAG or operator
+    # command working after a Cython-image upgrade.
+    "cmd/platform.py",
+    "cmd/catalog.py",
     # Spark closures and Snowpark submission require these modules as source.
     "platforms/spark/bulk_worker.py",
     "platforms/spark/pyspark_runtime.py",
@@ -116,7 +124,7 @@ def main() -> None:
     }
 
     for module_name in COMPILED_MODULES:
-        if module_name == "datasurface.cmd.catalog" and "datahub" not in enabled_extras:
+        if module_name == "datasurface.cmd.catalog_cli" and "datahub" not in enabled_extras:
             continue
         path = module_path(module_name)
         if path.suffix not in {".so", ".pyd"}:
